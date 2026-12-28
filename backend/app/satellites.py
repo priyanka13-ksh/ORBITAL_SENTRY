@@ -33,18 +33,29 @@ def _parse_tle_text(text: str, default_regime: str, limit: int) -> List[Dict[str
 
 
 def load_tle_catalog() -> List[Dict[str, str]]:
-    """Load satellite TLEs from disk cache if fresh, otherwise fetch from CelesTrak."""
+    """Load satellite TLEs from disk cache if fresh, otherwise fetch from CelesTrak with stale-cache fallback."""
     now = time.time()
+    stale_catalog: List[Dict[str, str]] = []
+
     if CACHE_FILE.exists():
         try:
             cached = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
-            if (now - cached.get("fetched_at", 0)) < TLE_CACHE_TTL_SECONDS and cached.get("satellites"):
-                return cached["satellites"]
+            cached_sats = cached.get("satellites") or []
+            if cached_sats:
+                if (now - cached.get("fetched_at", 0)) < TLE_CACHE_TTL_SECONDS:
+                    return cached_sats
+                stale_catalog = cached_sats
         except Exception:
             pass
 
+    # If a recent CelesTrak fetch failed, reuse cached TLEs for 10 minutes
+    last_fail = getattr(load_tle_catalog, "_last_fail_ts", 0.0)
+    if stale_catalog and (now - last_fail) < 600:
+        return stale_catalog
+
     catalog: List[Dict[str, str]] = []
-    with httpx.Client(timeout=20.0, headers={"User-Agent": "OrbitalSentry/1.0"}) as client:
+    timeout = httpx.Timeout(4.0, connect=3.0)
+    with httpx.Client(timeout=timeout, headers={"User-Agent": "OrbitalSentry/1.0"}) as client:
         for group, regime, limit in CELESTRAK_GROUPS:
             url = f"https://celestrak.org/NORAD/elements/gp.php?GROUP={group}&FORMAT=tle"
             try:
@@ -52,14 +63,25 @@ def load_tle_catalog() -> List[Dict[str, str]]:
                 resp.raise_for_status()
                 catalog.extend(_parse_tle_text(resp.text, regime, limit))
             except Exception:
+                # Bail out quickly if CelesTrak is unreachable and we have cached TLEs
+                if stale_catalog and not catalog:
+                    break
                 continue
 
-    if catalog:
+    if catalog and (not stale_catalog or len(catalog) >= int(len(stale_catalog) * 0.8)):
+        load_tle_catalog._last_fail_ts = 0.0
         CACHE_FILE.write_text(
             json.dumps({"fetched_at": now, "satellites": catalog}, indent=2),
             encoding="utf-8",
         )
         return catalog
+
+    if stale_catalog:
+        load_tle_catalog._last_fail_ts = now
+        return stale_catalog
+
+    return catalog
+
 
     # Fall back to expired cache if CelesTrak is momentarily unreachable
     if CACHE_FILE.exists():
