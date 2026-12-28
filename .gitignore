@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+.env
+backend/.env
+frontend/node_modules/
+frontend/dist/
+backend/app/tle_cache.json
+.DS_Store
+*.log

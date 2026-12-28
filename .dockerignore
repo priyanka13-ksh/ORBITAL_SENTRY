@@ -1,0 +1,10 @@
+venv/
+frontend/
+notebooks/
+.git/
+__pycache__/
+*.pyc
+.env
+backend/.env
+backend/app/tle_cache.json
+*.log

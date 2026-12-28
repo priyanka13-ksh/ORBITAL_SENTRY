@@ -1,0 +1,29 @@
+{
+  "kp_3h": {
+    "rmse_ml": 0.794,
+    "mae_ml": 0.605,
+    "rmse_persistence": 0.892,
+    "rmse_improvement_pct": 11.0,
+    "storm_rmse_ml": 1.449,
+    "storm_rmse_persistence": 1.374,
+    "storm_improvement_pct": -5.5
+  },
+  "kp_6h": {
+    "rmse_ml": 0.994,
+    "mae_ml": 0.753,
+    "rmse_persistence": 1.145,
+    "rmse_improvement_pct": 13.1,
+    "storm_rmse_ml": 2.347,
+    "storm_rmse_persistence": 2.056,
+    "storm_improvement_pct": -14.2
+  },
+  "kp_12h": {
+    "rmse_ml": 1.162,
+    "mae_ml": 0.877,
+    "rmse_persistence": 1.389,
+    "rmse_improvement_pct": 16.3,
+    "storm_rmse_ml": 3.176,
+    "storm_rmse_persistence": 2.814,
+    "storm_improvement_pct": -12.9
+  }
+}
